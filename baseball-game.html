@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>숫자야구 추천 엔진 | 4자리</title>
+    <style>
+      /* ====== 디자인 시스템 ====== */
+      :root {
+        --bg-1: #0f0f23;
+        --bg-2: #1a1a3e;
+        --card: rgba(255, 255, 255, 0.06);
+        --card-border: rgba(255, 255, 255, 0.12);
+        --primary: #7c3aed;
+        --primary-glow: #a855f7;
+        --accent: #f472b6;
+        --success: #10b981;
+        --warning: #fbbf24;
+        --danger: #ef4444;
+        --text-1: #f8fafc;
+        --text-2: #cbd5e1;
+        --text-3: #64748b;
+        --radius: 14px;
+        --shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          "Pretendard",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        background:
+          radial-gradient(
+            ellipse at top left,
+            rgba(124, 58, 237, 0.25),
+            transparent 50%
+          ),
+          radial-gradient(
+            ellipse at bottom right,
+            rgba(244, 114, 182, 0.2),
+            transparent 50%
+          ),
+          linear-gradient(135deg, var(--bg-1), var(--bg-2));
+        min-height: 100vh;
+        color: var(--text-1);
+        padding: 20px;
+        line-height: 1.5;
+      }
+
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+      }
+
+      /* ====== 헤더 ====== */
+      .header {
+        text-align: center;
+        padding: 40px 20px 30px;
+      }
+
+      .header h1 {
+        font-size: clamp(28px, 5vw, 42px);
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary-glow), var(--accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        color: var(--text-2);
+        font-size: 15px;
+      }
+
+      /* ====== 카드 공통 ====== */
+      .card {
+        background: var(--card);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--card-border);
+        border-radius: var(--radius);
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: var(--shadow);
+      }
+
+      .card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-2);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .card-title::before {
+        content: "";
+        width: 4px;
+        height: 16px;
+        background: linear-gradient(var(--primary), var(--accent));
+        border-radius: 2px;
+      }
+
+      /* ====== 입력 영역 ====== */
+      .input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 12px;
+        align-items: end;
+      }
+
+      @media (max-width: 640px) {
+        .input-row {
+          grid-template-columns: 1fr 1fr;
+        }
+        .btn-submit {
+          grid-column: span 2;
+        }
+      }
+
+      .field label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-3);
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+
+      .field input {
+        width: 100%;
+        padding: 14px 16px;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        color: var(--text-1);
+        font-size: 16px;
+        font-weight: 600;
+        font-family: "JetBrains Mono", "Courier New", monospace;
+        transition: all 0.2s;
+        text-align: center;
+      }
+
+      .field input:focus {
+        outline: none;
+        border-color: var(--primary-glow);
+        box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+      }
+
+      .field input.error {
+        border-color: var(--danger);
+      }
+
+      /* ====== 버튼 ====== */
+      .btn {
+        padding: 14px 24px;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+      }
+
+      .btn-submit {
+        background: linear-gradient(135deg, var(--primary), var(--accent));
+        color: white;
+        box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+      }
+
+      .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 30px rgba(124, 58, 237, 0.6);
+      }
+
+      .btn-submit:active {
+        transform: translateY(0);
+      }
+
+      .btn-reset {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--danger);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+
+      .btn-reset:hover {
+        background: rgba(239, 68, 68, 0.25);
+      }
+
+      /* ====== 시도 기록 테이블 ====== */
+      .history-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .history-table th,
+      .history-table td {
+        padding: 12px;
+        text-align: center;
+        border-bottom: 1px solid var(--card-border);
+      }
+
+      .history-table th {
+        font-size: 12px;
+        color: var(--text-3);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+      }
+
+      .history-table td {
+        font-family: "JetBrains Mono", "Courier New", monospace;
+        font-weight: 600;
+      }
+
+      .guess-digits {
+        font-size: 18px;
+        letter-spacing: 4px;
+        color: var(--primary-glow);
+      }
+
+      .strike {
+        color: var(--success);
+        font-weight: 700;
+      }
+      .ball {
+        color: var(--warning);
+        font-weight: 700;
+      }
+      .out {
+        color: var(--text-3);
+      }
+
+      .empty-history {
+        text-align: center;
+        padding: 30px;
+        color: var(--text-3);
+        font-size: 14px;
+      }
+
+      /* ====== 추천 결과 ====== */
+      .recommend-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .stat-box {
+        background: rgba(0, 0, 0, 0.3);
+        padding: 16px;
+        border-radius: 10px;
+        text-align: center;
+        border: 1px solid var(--card-border);
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: var(--text-3);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+      }
+
+      .stat-value {
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--primary-glow);
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .recommend-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 10px;
+      }
+
+      .recommend-item {
+        background: linear-gradient(
+          135deg,
+          rgba(124, 58, 237, 0.2),
+          rgba(244, 114, 182, 0.15)
+        );
+        border: 1px solid rgba(168, 85, 247, 0.3);
+        padding: 14px;
+        border-radius: 10px;
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: var(--text-1);
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+      }
+
+      .recommend-item:hover {
+        transform: translateY(-2px);
+        border-color: var(--primary-glow);
+        box-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
+      }
+
+      .recommend-item .rank {
+        position: absolute;
+        top: 4px;
+        left: 6px;
+        font-size: 10px;
+        color: var(--text-3);
+      }
+
+      .recommend-item.best {
+        background: linear-gradient(
+          135deg,
+          rgba(16, 185, 129, 0.25),
+          rgba(124, 58, 237, 0.2)
+        );
+        border-color: var(--success);
+      }
+
+      .recommend-item.best .rank {
+        color: var(--success);
+        font-weight: 700;
+      }
+
+      /* ====== 상품/축하 ====== */
+      .prize-card {
+        background: linear-gradient(135deg, #fbbf24, #f472b6);
+        color: #1a1a3e;
+        text-align: center;
+        padding: 30px;
+        animation: pulse 2s ease-in-out infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.02);
+        }
+      }
+
+      .prize-card h2 {
+        font-size: 28px;
+        margin-bottom: 10px;
+      }
+
+      /* ====== 배지 ====== */
+      .badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(168, 85, 247, 0.2);
+        color: var(--primary-glow);
+        border: 1px solid rgba(168, 85, 247, 0.3);
+      }
+
+      /* ====== 에러 메시지 ====== */
+      .error-msg {
+        color: var(--danger);
+        font-size: 13px;
+        margin-top: 8px;
+        min-height: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- 헤더 -->
+      <div class="header">
+        <h1>⚾ 숫자야구 추천 엔진</h1>
+        <p>4자리 숫자야구 · 스트라이크/볼/아웃 입력 → 가능한 정답 자동 추론</p>
+      </div>
+
+      <!-- 1. 입력 카드 -->
+      <div class="card">
+        <div class="card-title">
+          시도 입력
+          <span class="badge" id="possible-count">가능한 정답: -</span>
+        </div>
+
+        <div class="input-row">
+          <div class="field">
+            <label>4자리 숫자 (0~9, 중복 X)</label>
+            <input
+              type="text"
+              id="guess-input"
+              maxlength="4"
+              placeholder="1234"
+              inputmode="numeric"
+            />
+          </div>
+          <div class="field">
+            <label>스트라이크 (S)</label>
+            <input
+              type="number"
+              id="strike-input"
+              min="0"
+              max="4"
+              placeholder="0"
+            />
+          </div>
+          <div class="field">
+            <label>볼 (B)</label>
+            <input
+              type="number"
+              id="ball-input"
+              min="0"
+              max="4"
+              placeholder="0"
+            />
+          </div>
+          <button class="btn btn-submit" id="submit-btn">기록 추가</button>
+        </div>
+
+        <div class="error-msg" id="error-msg"></div>
+      </div>
+
+      <!-- 2. 시도 기록 -->
+      <div class="card">
+        <div class="card-title">
+          시도 기록
+          <button
+            class="btn btn-reset"
+            id="reset-btn"
+            style="margin-left: auto; font-size: 12px; padding: 6px 12px"
+          >
+            전체 초기화
+          </button>
+        </div>
+
+        <table class="history-table" id="history-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>추측</th>
+              <th>스트라이크</th>
+              <th>볼</th>
+              <th>판정</th>
+            </tr>
+          </thead>
+          <tbody id="history-body">
+            <tr>
+              <td colspan="5" class="empty-history">
+                아직 입력된 시도가 없습니다.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 3. 추천 영역 -->
+      <div class="card" id="recommend-card">
+        <div class="card-title">
+          다음 시도 추천 <span class="badge">정보 엔트로피 기반</span>
+        </div>
+
+        <div class="recommend-stats">
+          <div class="stat-box">
+            <div class="stat-label">전체 후보</div>
+            <div class="stat-value" id="stat-total">5040</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">남은 후보</div>
+            <div class="stat-value" id="stat-remaining">5040</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">최적 시도 수</div>
+            <div class="stat-value" id="stat-expected">~5</div>
+          </div>
+        </div>
+
+        <div class="recommend-list" id="recommend-list">
+          <!-- JS가 채움 -->
+        </div>
+      </div>
+
+      <!-- 4. 축하 영역 -->
+      <div class="card prize-card" id="prize-card" style="display: none">
+        <h2>🎉 정답을 맞췄습니다!</h2>
+        <p style="font-size: 18px; margin-top: 8px">
+          정답: <strong id="prize-answer"></strong>
+        </p>
+        <p style="margin-top: 12px">상품을 획득하셨습니다! 🎁</p>
+      </div>
+    </div>
+
+    <script>
+      // ======================================================================
+      // 숫자야구 추천 엔진
+      // 규칙: 4자리, 0~9, 중복 없음 (총 10P4 = 5040개 후보)
+      // ======================================================================
+
+      /**
+       * 전체 가능한 4자리 숫자 조합 생성 (0~9, 중복 X)
+       * @returns {string[]} "0123" 형태의 문자열 배열
+       */
+      function generateAllCandidates() {
+        const candidates = [];
+        for (let a = 0; a <= 9; a++) {
+          for (let b = 0; b <= 9; b++) {
+            if (b === a) continue;
+            for (let c = 0; c <= 9; c++) {
+              if (c === a || c === b) continue;
+              for (let d = 0; d <= 9; d++) {
+                if (d === a || d === b || d === c) continue;
+                candidates.push(`${a}${b}${c}${d}`);
+              }
+            }
+          }
+        }
+        return candidates;
+      }
+
+      /**
+       * 두 숫자 조합을 비교하여 스트라이크/볼 계산
+       * @param {string} guess - 추측
+       * @param {string} answer - 정답(가정)
+       * @returns {{strike: number, ball: number}}
+       */
+      function judge(guess, answer) {
+        let strike = 0,
+          ball = 0;
+        for (let i = 0; i < 4; i++) {
+          if (guess[i] === answer[i]) {
+            strike++;
+          } else if (answer.includes(guess[i])) {
+            ball++;
+          }
+        }
+        return { strike, ball };
+      }
+
+      /**
+       * 시도 기록에 기반하여 가능한 정답 후보 필터링
+       * @param {Array<{guess: string, strike: number, ball: number}>} history
+       * @returns {string[]}
+       */
+      function filterCandidates(history) {
+        let candidates = generateAllCandidates();
+        for (const { guess, strike, ball } of history) {
+          candidates = candidates.filter((ans) => {
+            const r = judge(guess, ans);
+            return r.strike === strike && r.ball === ball;
+          });
+        }
+        return candidates;
+      }
+
+      /**
+       * 정보 엔트로피 기반 최적 추측 계산
+       * 각 후보를 추측했을 때 남은 후보들이 얼마나 균등하게 분할되는지 평가
+       * @param {string[]} remaining - 현재 가능한 후보 목록
+       * @param {number} topN - 반환할 상위 개수
+       * @returns {Array<{guess: string, score: number}>}
+       */
+      function recommendTopGuesses(remaining, topN = 6) {
+        // 후보가 적으면 그대로 반환
+        if (remaining.length <= topN) {
+          return remaining.map((g, i) => ({
+            guess: g,
+            score: 1 / remaining.length,
+          }));
+        }
+
+        // 계산 비용 제어: 후보가 너무 많으면 샘플링
+        const candidatePool =
+          remaining.length > 500
+            ? [
+                "0123",
+                "4567",
+                "0145",
+                "2367",
+                "0246",
+                "1357",
+                "0189",
+                ...remaining.slice(0, 100),
+              ]
+            : remaining;
+
+        const scores = [];
+
+        for (const guess of candidatePool) {
+          // 이 추측을 했을 때 가능한 15가지 (S,B) 결과별로 남는 후보 수 분포 계산
+          const bucket = {};
+          for (const ans of remaining) {
+            const { strike, ball } = judge(guess, ans);
+            const key = `${strike}-${ball}`;
+            bucket[key] = (bucket[key] || 0) + 1;
+          }
+
+          // 엔트로피 계산 (높을수록 균등 분할 = 정보량 많음)
+          let entropy = 0;
+          const total = remaining.length;
+          for (const k in bucket) {
+            const p = bucket[k] / total;
+            entropy -= p * Math.log2(p);
+          }
+
+          scores.push({
+            guess,
+            score: entropy,
+            isCandidate: remaining.includes(guess),
+          });
+        }
+
+        // 엔트로피 내림차순, 동점이면 실제 후보(정답 가능성 있는 것) 우선
+        scores.sort((a, b) => {
+          if (Math.abs(b.score - a.score) > 0.01) return b.score - a.score;
+          return (b.isCandidate ? 1 : 0) - (a.isCandidate ? 1 : 0);
+        });
+
+        return scores.slice(0, topN);
+      }
+
+      /**
+       * 예상 최적 시도 수 (대략적 추정)
+       */
+      function estimateOptimalTries(remaining) {
+        if (remaining <= 1) return 0;
+        // log2 기반 + 보정 (실제로 평균 5~6회 내 종료)
+        return Math.max(1, Math.ceil(Math.log2(remaining) / 2));
+      }
+
+      // ======================================================================
+      // UI 컨트롤러
+      // ======================================================================
+
+      const state = {
+        history: [], // {guess, strike, ball}
+        solved: false,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      const elGuess = $("guess-input");
+      const elStrike = $("strike-input");
+      const elBall = $("ball-input");
+      const elSubmit = $("submit-btn");
+      const elReset = $("reset-btn");
+      const elError = $("error-msg");
+      const elHistoryBody = $("history-body");
+      const elRecommendList = $("recommend-list");
+      const elStatTotal = $("stat-total");
+      const elStatRemaining = $("stat-remaining");
+      const elStatExpected = $("stat-expected");
+      const elPossibleCount = $("possible-count");
+      const elPrizeCard = $("prize-card");
+      const elPrizeAnswer = $("prize-answer");
+
+      /**
+       * 입력값 검증
+       */
+      function validateInput(guess, strike, ball) {
+        if (!/^\d{4}$/.test(guess)) return "4자리 숫자만 입력 가능합니다.";
+        if (new Set(guess).size !== 4)
+          return "중복되지 않은 4자리 숫자여야 합니다.";
+        if (isNaN(strike) || strike < 0 || strike > 4)
+          return "스트라이크는 0~4 사이입니다.";
+        if (isNaN(ball) || ball < 0 || ball > 4) return "볼은 0~4 사이입니다.";
+        if (strike + ball > 4)
+          return "스트라이크 + 볼은 4를 초과할 수 없습니다.";
+        if (strike === 3 && ball === 1)
+          return "3스트라이크 1볼은 불가능한 조합입니다.";
+        return null;
+      }
+
+      /**
+       * 시도 기록 렌더링
+       */
+      function renderHistory() {
+        if (state.history.length === 0) {
+          elHistoryBody.innerHTML =
+            '<tr><td colspan="5" class="empty-history">아직 입력된 시도가 없습니다.</td></tr>';
+          return;
+        }
+
+        elHistoryBody.innerHTML = state.history
+          .map((item, idx) => {
+            const { guess, strike, ball } = item;
+            const out = 4 - strike - ball;
+            let judgement = "";
+            if (strike === 4)
+              judgement = '<span class="strike">🎯 정답!</span>';
+            else if (strike === 0 && ball === 0)
+              judgement = '<span class="out">아웃</span>';
+            else
+              judgement = `<span class="strike">${strike}S</span> <span class="ball">${ball}B</span>`;
+
+            return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td class="guess-digits">${guess.split("").join(" ")}</td>
+        <td class="strike">${strike}</td>
+        <td class="ball">${ball}</td>
+        <td>${judgement}</td>
+      </tr>
+    `;
+          })
+          .join("");
+      }
+
+      /**
+       * 추천 리스트 렌더링
+       */
+      function renderRecommend() {
+        const remaining = filterCandidates(state.history);
+        elStatRemaining.textContent = remaining.length.toLocaleString();
+        elStatExpected.textContent = `~${estimateOptimalTries(remaining.length)}`;
+        elPossibleCount.textContent = `가능한 정답: ${remaining.length.toLocaleString()}개`;
+
+        if (remaining.length === 0) {
+          elRecommendList.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; color: var(--danger); padding: 20px;">
+        ⚠️ 가능한 정답이 없습니다. 입력한 기록을 다시 확인해주세요.
+      </div>
+    `;
+          return;
+        }
+
+        if (remaining.length === 1) {
+          elRecommendList.innerHTML = `
+      <div class="recommend-item best" style="grid-column: 1/-1; font-size: 28px;">
+        <span class="rank">확정!</span>
+        ${remaining[0].split("").join(" ")}
+      </div>
+    `;
+          return;
+        }
+
+        const recommendations = recommendTopGuesses(remaining, 6);
+        elRecommendList.innerHTML = recommendations
+          .map(
+            (r, i) => `
+    <div class="recommend-item ${i === 0 ? "best" : ""}" data-guess="${r.guess}">
+      <span class="rank">${i === 0 ? "👑 BEST" : `#${i + 1}`}</span>
+      ${r.guess.split("").join(" ")}
+    </div>
+  `,
+          )
+          .join("");
+
+        // 추천 클릭 시 입력창에 자동 입력
+        document.querySelectorAll(".recommend-item").forEach((el) => {
+          el.addEventListener("click", () => {
+            const g = el.dataset.guess;
+            if (g) {
+              elGuess.value = g;
+              elStrike.value = "";
+              elBall.value = "";
+              elStrike.focus();
+            }
+          });
+        });
+      }
+
+      /**
+       * 시도 추가
+       */
+      function addGuess() {
+        const guess = elGuess.value.trim();
+        const strike = parseInt(elStrike.value, 10);
+        const ball = parseInt(elBall.value, 10);
+
+        const err = validateInput(guess, strike, ball);
+        if (err) {
+          elError.textContent = err;
+          elGuess.classList.add("error");
+          return;
+        }
+
+        elError.textContent = "";
+        elGuess.classList.remove("error");
+
+        state.history.push({ guess, strike, ball });
+
+        // 정답 처리
+        if (strike === 4) {
+          state.solved = true;
+          elPrizeAnswer.textContent = guess.split("").join(" ");
+          elPrizeCard.style.display = "block";
+          elSubmit.disabled = true;
+        }
+
+        renderHistory();
+        renderRecommend();
+
+        // 입력창 초기화
+        elGuess.value = "";
+        elStrike.value = "";
+        elBall.value = "";
+        elGuess.focus();
+      }
+
+      /**
+       * 전체 초기화
+       */
+      function resetAll() {
+        if (
+          state.history.length > 0 &&
+          !confirm("모든 시도 기록을 삭제하시겠습니까?")
+        )
+          return;
+        state.history = [];
+        state.solved = false;
+        elPrizeCard.style.display = "none";
+        elSubmit.disabled = false;
+        elGuess.value = "";
+        elStrike.value = "";
+        elBall.value = "";
+        elError.textContent = "";
+        renderHistory();
+        renderRecommend();
+        elGuess.focus();
+      }
+
+      // ====== 이벤트 바인딩 ======
+      elSubmit.addEventListener("click", addGuess);
+      elReset.addEventListener("click", resetAll);
+
+      // Enter 키로 다음 필드 이동 / 마지막이면 제출
+      [elGuess, elStrike, elBall].forEach((el, idx, arr) => {
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (idx < arr.length - 1) arr[idx + 1].focus();
+            else addGuess();
+          }
+        });
+      });
+
+      // 숫자만 입력되도록
+      elGuess.addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/[^\d]/g, "").slice(0, 4);
+        elError.textContent = "";
+        elGuess.classList.remove("error");
+      });
+
+      // ====== 초기 렌더 ======
+      renderHistory();
+      renderRecommend();
+      elStatTotal.textContent = "5,040";
+    </script>
+  </body>
+</html>
