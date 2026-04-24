@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>숫자야구 추천 엔진 | 4자리</title>
+    <title>숫자야구 추천 엔진 | 3자리</title>
     <style>
       /* ====== 디자인 시스템 ====== */
       :root {
@@ -385,7 +385,7 @@
       <!-- 헤더 -->
       <div class="header">
         <h1>⚾ 숫자야구 추천 엔진</h1>
-        <p>4자리 숫자야구 · 스트라이크/볼/아웃 입력 → 가능한 정답 자동 추론</p>
+        <p>3자리 숫자야구 · 스트라이크/볼/아웃 입력 → 가능한 정답 자동 추론</p>
       </div>
 
       <!-- 1. 입력 카드 -->
@@ -397,12 +397,12 @@
 
         <div class="input-row">
           <div class="field">
-            <label>4자리 숫자 (0~9, 중복 X)</label>
+            <label>3자리 숫자 (0~9, 중복 X)</label>
             <input
               type="text"
               id="guess-input"
-              maxlength="4"
-              placeholder="1234"
+              maxlength="3"
+              placeholder="123"
               inputmode="numeric"
             />
           </div>
@@ -412,7 +412,7 @@
               type="number"
               id="strike-input"
               min="0"
-              max="4"
+              max="3"
               placeholder="0"
             />
           </div>
@@ -422,7 +422,7 @@
               type="number"
               id="ball-input"
               min="0"
-              max="4"
+              max="3"
               placeholder="0"
             />
           </div>
@@ -474,15 +474,15 @@
         <div class="recommend-stats">
           <div class="stat-box">
             <div class="stat-label">전체 후보</div>
-            <div class="stat-value" id="stat-total">5040</div>
+            <div class="stat-value" id="stat-total">720</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">남은 후보</div>
-            <div class="stat-value" id="stat-remaining">5040</div>
+            <div class="stat-value" id="stat-remaining">720</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">최적 시도 수</div>
-            <div class="stat-value" id="stat-expected">~5</div>
+            <div class="stat-value" id="stat-expected">~4</div>
           </div>
         </div>
 
@@ -504,12 +504,14 @@
     <script>
       // ======================================================================
       // 숫자야구 추천 엔진
-      // 규칙: 4자리, 0~9, 중복 없음 (총 10P4 = 5040개 후보)
+      // 규칙: 3자리, 0~9, 중복 없음 (총 10P3 = 720개 후보)
       // ======================================================================
 
+      const DIGITS = 3;
+
       /**
-       * 전체 가능한 4자리 숫자 조합 생성 (0~9, 중복 X)
-       * @returns {string[]} "0123" 형태의 문자열 배열
+       * 전체 가능한 3자리 숫자 조합 생성 (0~9, 중복 X)
+       * @returns {string[]} "012" 형태의 문자열 배열
        */
       function generateAllCandidates() {
         const candidates = [];
@@ -518,10 +520,7 @@
             if (b === a) continue;
             for (let c = 0; c <= 9; c++) {
               if (c === a || c === b) continue;
-              for (let d = 0; d <= 9; d++) {
-                if (d === a || d === b || d === c) continue;
-                candidates.push(`${a}${b}${c}${d}`);
-              }
+              candidates.push(`${a}${b}${c}`);
             }
           }
         }
@@ -537,7 +536,7 @@
       function judge(guess, answer) {
         let strike = 0,
           ball = 0;
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < DIGITS; i++) {
           if (guess[i] === answer[i]) {
             strike++;
           } else if (answer.includes(guess[i])) {
@@ -573,31 +572,21 @@
       function recommendTopGuesses(remaining, topN = 6) {
         // 후보가 적으면 그대로 반환
         if (remaining.length <= topN) {
-          return remaining.map((g, i) => ({
+          return remaining.map((g) => ({
             guess: g,
             score: 1 / remaining.length,
+            isCandidate: true,
           }));
         }
 
-        // 계산 비용 제어: 후보가 너무 많으면 샘플링
-        const candidatePool =
-          remaining.length > 500
-            ? [
-                "0123",
-                "4567",
-                "0145",
-                "2367",
-                "0246",
-                "1357",
-                "0189",
-                ...remaining.slice(0, 100),
-              ]
-            : remaining;
+        // 720개 전수 계산 가능 (720 * 720 = 약 52만, 충분히 빠름)
+        const candidatePool = generateAllCandidates();
+        const remainingSet = new Set(remaining);
 
         const scores = [];
 
         for (const guess of candidatePool) {
-          // 이 추측을 했을 때 가능한 15가지 (S,B) 결과별로 남는 후보 수 분포 계산
+          // 이 추측을 했을 때 가능한 (S,B) 결과별로 남는 후보 수 분포 계산
           const bucket = {};
           for (const ans of remaining) {
             const { strike, ball } = judge(guess, ans);
@@ -616,7 +605,7 @@
           scores.push({
             guess,
             score: entropy,
-            isCandidate: remaining.includes(guess),
+            isCandidate: remainingSet.has(guess),
           });
         }
 
@@ -634,7 +623,7 @@
        */
       function estimateOptimalTries(remaining) {
         if (remaining <= 1) return 0;
-        // log2 기반 + 보정 (실제로 평균 5~6회 내 종료)
+        // log2 기반 + 보정 (3자리는 평균 4~5회 내 종료)
         return Math.max(1, Math.ceil(Math.log2(remaining) / 2));
       }
 
@@ -668,16 +657,16 @@
        * 입력값 검증
        */
       function validateInput(guess, strike, ball) {
-        if (!/^\d{4}$/.test(guess)) return "4자리 숫자만 입력 가능합니다.";
-        if (new Set(guess).size !== 4)
-          return "중복되지 않은 4자리 숫자여야 합니다.";
-        if (isNaN(strike) || strike < 0 || strike > 4)
-          return "스트라이크는 0~4 사이입니다.";
-        if (isNaN(ball) || ball < 0 || ball > 4) return "볼은 0~4 사이입니다.";
-        if (strike + ball > 4)
-          return "스트라이크 + 볼은 4를 초과할 수 없습니다.";
-        if (strike === 3 && ball === 1)
-          return "3스트라이크 1볼은 불가능한 조합입니다.";
+        if (!/^\d{3}$/.test(guess)) return "3자리 숫자만 입력 가능합니다.";
+        if (new Set(guess).size !== 3)
+          return "중복되지 않은 3자리 숫자여야 합니다.";
+        if (isNaN(strike) || strike < 0 || strike > 3)
+          return "스트라이크는 0~3 사이입니다.";
+        if (isNaN(ball) || ball < 0 || ball > 3) return "볼은 0~3 사이입니다.";
+        if (strike + ball > 3)
+          return "스트라이크 + 볼은 3을 초과할 수 없습니다.";
+        if (strike === 2 && ball === 1)
+          return "2스트라이크 1볼은 불가능한 조합입니다.";
         return null;
       }
 
@@ -694,9 +683,8 @@
         elHistoryBody.innerHTML = state.history
           .map((item, idx) => {
             const { guess, strike, ball } = item;
-            const out = 4 - strike - ball;
             let judgement = "";
-            if (strike === 4)
+            if (strike === DIGITS)
               judgement = '<span class="strike">🎯 정답!</span>';
             else if (strike === 0 && ball === 0)
               judgement = '<span class="out">아웃</span>';
@@ -791,7 +779,7 @@
         state.history.push({ guess, strike, ball });
 
         // 정답 처리
-        if (strike === 4) {
+        if (strike === DIGITS) {
           state.solved = true;
           elPrizeAnswer.textContent = guess.split("").join(" ");
           elPrizeCard.style.display = "block";
@@ -847,7 +835,7 @@
 
       // 숫자만 입력되도록
       elGuess.addEventListener("input", (e) => {
-        e.target.value = e.target.value.replace(/[^\d]/g, "").slice(0, 4);
+        e.target.value = e.target.value.replace(/[^\d]/g, "").slice(0, DIGITS);
         elError.textContent = "";
         elGuess.classList.remove("error");
       });
@@ -855,7 +843,7 @@
       // ====== 초기 렌더 ======
       renderHistory();
       renderRecommend();
-      elStatTotal.textContent = "5,040";
+      elStatTotal.textContent = "720";
     </script>
   </body>
 </html>
